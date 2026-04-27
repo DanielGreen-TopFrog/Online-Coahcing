@@ -1,0 +1,97 @@
+import { useApp } from '../store.jsx'
+import { PageHeader, AlertBanner, MetricCard } from '../components/UI.jsx'
+import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
+
+const weightData = [
+  { d: '1/04', v: 79.2 }, { d: '5/04', v: 78.8 }, { d: '10/04', v: 78.5 },
+  { d: '15/04', v: 78.1 }, { d: '20/04', v: 77.9 }, { d: '22/04', v: 78.0 },
+]
+
+export default function AthToday({ setPage }) {
+  const { currentAthleteId, athleteSessions, athleteMessages } = useApp()
+  const sessions = athleteSessions(currentAthleteId)
+  const msgs = athleteMessages(currentAthleteId)
+  const unread = msgs.filter(m => m.fromCoach).length
+
+  const todaySession = sessions.find(s => s.date === '2025-04-22' && s.status === 'pending')
+  const done = sessions.filter(s => s.status === 'done').length
+
+  return (
+    <div>
+      <PageHeader title="Bonjour Thomas 👋" sub="Mardi 22 avril 2025" />
+
+      {todaySession && (
+        <AlertBanner type="blue">
+          📋 <strong>Séance du jour disponible</strong> — {todaySession.label} · {todaySession.duration} min
+          <button
+            onClick={() => setPage('ath-seance')}
+            className="ml-3 underline font-medium"
+          >
+            Voir ma séance →
+          </button>
+        </AlertBanner>
+      )}
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
+        <MetricCard label="Séances ce mois" value={`${done}/${sessions.length}`} sub="réalisées" />
+        <MetricCard label="Compliance" value={sessions.length > 0 ? `${Math.round(done / sessions.length * 100)}%` : '—'} sub="objectif 85%" />
+        <MetricCard label="Messages" value={unread} sub="du coach" accent={unread > 0 ? 'text-brand-600' : ''} />
+      </div>
+
+      {/* Today's session card */}
+      {todaySession && (
+        <div
+          onClick={() => setPage('ath-seance')}
+          className="card mb-6 border-brand-200 cursor-pointer hover:shadow-md transition-all"
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="font-display font-bold text-brand-700 text-base mb-1">{todaySession.label}</div>
+              <div className="text-sm text-slate-500">Prescrite par Sophie Coach · {todaySession.duration} min</div>
+              <div className="mt-3 bg-brand-50 border-l-4 border-brand-400 rounded-r-lg px-3 py-2 text-sm text-brand-800">
+                {todaySession.instructions}
+              </div>
+            </div>
+            <div className="text-2xl ml-4 text-slate-300">→</div>
+          </div>
+          <div className="mt-3">
+            <span className="badge badge-amber">En attente de réalisation</span>
+          </div>
+        </div>
+      )}
+
+      {/* Weight chart */}
+      <div className="card mb-6">
+        <h3 className="font-display font-semibold text-slate-800 mb-4">Ma progression — Poids</h3>
+        <ResponsiveContainer width="100%" height={140}>
+          <LineChart data={weightData}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+            <XAxis dataKey="d" tick={{ fontSize: 10 }} />
+            <YAxis domain={[77, 80]} tick={{ fontSize: 10 }} />
+            <Tooltip />
+            <Line type="monotone" dataKey="v" stroke="#185FA5" strokeWidth={2.5} dot={{ r: 3 }} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+
+      {/* Next sessions */}
+      <div className="card">
+        <h3 className="font-display font-semibold text-slate-800 mb-3">Mes prochaines séances</h3>
+        <div className="flex flex-col gap-2">
+          {sessions.filter(s => s.status !== 'done').map(s => (
+            <div key={s.id} className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <div className="text-xs text-slate-400 w-14 shrink-0">{s.date.slice(5)}</div>
+              <div className="flex-1">
+                <div className="text-sm font-medium text-slate-800">{s.label}</div>
+                <div className="text-xs text-slate-400">{s.duration} min</div>
+              </div>
+              <span className={`badge ${s.status === 'pending' ? 'badge-amber' : 'badge-blue'}`}>
+                {s.status === 'pending' ? 'Aujourd\'hui' : 'Planifié'}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
